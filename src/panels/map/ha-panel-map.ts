@@ -6,7 +6,6 @@ import { css, html, LitElement } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import { consume } from "../../common/decorators/consume";
 import { consumeLocalize } from "../../common/decorators/consume-context-entry";
-import { computeStateDomain } from "../../common/entity/compute_state_domain";
 import { getEntityLocation } from "../../common/entity/get_entity_location";
 import { navigate } from "../../common/navigate";
 import type { LocalizeFunc } from "../../common/translations/localize";
@@ -14,6 +13,7 @@ import "../../components/ha-icon-button";
 import "../../components/ha-top-app-bar-fixed";
 import "../../components/map/ha-map";
 import { configContext, statesContext } from "../../data/context";
+import { getPersonTrackers } from "../../data/person";
 import { haStyle } from "../../resources/styles";
 
 @customElement("ha-panel-map")
@@ -73,7 +73,6 @@ class HaPanelMap extends LitElement {
       return;
     }
     let changed = false;
-    const personSources = new Set<string>();
     const locationEntities: string[] = [];
     Object.values(states).forEach((entity) => {
       if (entity.state === "home") {
@@ -83,17 +82,15 @@ class HaPanelMap extends LitElement {
         return;
       }
       locationEntities.push(entity.entity_id);
-      if (computeStateDomain(entity) === "person" && entity.attributes.source) {
-        personSources.add(entity.attributes.source);
-      }
       if (oldStates?.[entity.entity_id] !== entity) {
         changed = true;
       }
     });
 
     if (changed) {
+      const personTrackers = getPersonTrackers(states);
       this._entities = locationEntities.filter(
-        (entity) => !personSources.has(entity)
+        (entity) => !personTrackers.has(entity)
       );
     }
   }

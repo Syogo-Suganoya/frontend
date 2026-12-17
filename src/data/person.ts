@@ -30,6 +30,7 @@ interface PersonEntityAttributes extends HassEntityStateAttributeBase {
   id?: string;
   user_id?: string;
   device_trackers?: string[];
+  source?: string;
   editable?: boolean;
   gps_accuracy?: number;
   latitude?: number;
@@ -115,4 +116,28 @@ export const getUserPerson = (
     cachedUserPerson[userId] = result.entity_id;
   }
   return result;
+};
+
+/**
+ * The device trackers that belong to a person, so a map can show them
+ * through that person. Covers every assigned tracker, not only the current
+ * source, so the result doesn't change as the person moves between them.
+ */
+export const getPersonTrackers = (states: HassEntityStates): Set<string> => {
+  const trackers = new Set<string>();
+  Object.values(states).forEach((stateObj) => {
+    if (computeStateDomain(stateObj) !== "person") {
+      return;
+    }
+    const { source, device_trackers: deviceTrackers } = (
+      stateObj as PersonEntity
+    ).attributes;
+    if (Array.isArray(deviceTrackers)) {
+      deviceTrackers.forEach((tracker) => trackers.add(tracker));
+    }
+    if (typeof source === "string") {
+      trackers.add(source);
+    }
+  });
+  return trackers;
 };

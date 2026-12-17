@@ -20,7 +20,7 @@ import {
   ContextSubscriptionController,
 } from "../../../common/decorators/consume";
 import { preserveUnchangedEntityStatesRecord } from "../../../common/decorators/consume-context-entry";
-import { getUserPerson } from "../../../data/person";
+import { getPersonTrackers, getUserPerson } from "../../../data/person";
 import { resolveThemeColor } from "../../../common/color/compute-color";
 import { isComponentLoaded } from "../../../common/config/is_component_loaded";
 import { computeRTL } from "../../../common/util/compute_rtl";
@@ -249,21 +249,17 @@ class HuiMapCard extends LitElement implements LovelaceCard {
 
   private _getAllEntities(): string[] {
     const states = this._states;
-    const personSources = new Set<string>();
+    const personTrackers = getPersonTrackers(states);
     const locationEntities: string[] = [];
     Object.values(states).forEach((entity) => {
-      if (!getEntityLocation(entity, states)) {
-        return;
-      }
-      locationEntities.push(entity.entity_id);
-      if (computeStateDomain(entity) === "person" && entity.attributes.source) {
-        personSources.add(entity.attributes.source);
+      if (getEntityLocation(entity, states)) {
+        locationEntities.push(entity.entity_id);
       }
     });
 
     return locationEntities.filter(
       (entityId) =>
-        !this._entities?.[entityId]?.hidden && !personSources.has(entityId)
+        !this._entities?.[entityId]?.hidden && !personTrackers.has(entityId)
     );
   }
 
@@ -611,22 +607,14 @@ class HuiMapCard extends LitElement implements LovelaceCard {
       return entities;
     }
     const present = new Set(entities.map((entity) => entity.entity_id));
-    const personSources = new Set<string>();
-    Object.values(states).forEach((stateObj) => {
-      if (
-        computeStateDomain(stateObj) === "person" &&
-        stateObj.attributes.source
-      ) {
-        personSources.add(stateObj.attributes.source);
-      }
-    });
+    const personTrackers = getPersonTrackers(states);
     const extra: HaMapEntity[] = [];
     Object.values(states).forEach((stateObj) => {
       const entityId = stateObj.entity_id;
       const domain = computeStateDomain(stateObj);
       const eligible =
         domain === "person" ||
-        (domain === "device_tracker" && !personSources.has(entityId));
+        (domain === "device_tracker" && !personTrackers.has(entityId));
       if (
         eligible &&
         !present.has(entityId) &&
