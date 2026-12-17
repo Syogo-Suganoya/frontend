@@ -1512,7 +1512,13 @@ export class HaMap extends ReactiveElement {
       // create icon
       const entityName =
         typeof entity !== "string" && entity.label_mode === "state"
-          ? this._formatters.formatEntityState(stateObj)
+          ? // The unit doesn't fit in the marker; more info still shows it
+            this._formatters
+              .formatEntityStateToParts(stateObj)
+              .filter((part) => part.type !== "unit")
+              .map((part) => part.value)
+              .join("")
+              .trim()
           : typeof entity !== "string" &&
               entity.label_mode === "attribute" &&
               entity.attribute !== undefined
@@ -2045,6 +2051,7 @@ export class HaMap extends ReactiveElement {
       --ha-marker-color: transparent;
       --ha-marker-border-width: 1px;
       --ha-marker-font-size: var(--ha-font-size-s);
+      --ha-marker-long-font-size: var(--ha-font-size-xs);
       /* distinguish letter tiles from the bubble background */
       --ha-marker-background: var(--ha-color-fill-neutral-quiet-resting);
     }
