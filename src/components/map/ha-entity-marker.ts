@@ -74,16 +74,13 @@ class HaEntityMarker extends LitElement {
               ? html`<ha-state-icon
                   .stateObj=${this._stateObj}
                 ></ha-state-icon>`
-              : !this.entityUnit
-                ? this.entityName
-                : html`
-                    ${this.entityName}
-                    <span
-                      class="unit"
-                      style="display: ${this.entityUnit ? "initial" : "none"}"
-                      >${this.entityUnit}</span
-                    >
-                  `
+              : html`<span class="label"
+                  >${this.entityName}${
+                    this.entityUnit
+                      ? html`<span class="unit">${this.entityUnit}</span>`
+                      : nothing
+                  }</span
+                >`
         }
       </div>
       ${
@@ -204,8 +201,18 @@ class HaEntityMarker extends LitElement {
       height: 100%;
       width: 100%;
     }
+    /* A label longer than the frame is cut off instead of overflowing */
+    .label {
+      min-width: 0;
+      max-width: 100%;
+      padding: 0 var(--ha-space-1);
+      box-sizing: border-box;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
     .unit {
-      margin-left: 2px;
+      margin-inline-start: 2px;
     }
   `;
 }

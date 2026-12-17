@@ -1512,7 +1512,13 @@ export class HaMap extends ReactiveElement {
       // create icon
       const entityName =
         typeof entity !== "string" && entity.label_mode === "state"
-          ? this._formatters.formatEntityState(stateObj)
+          ? // The unit doesn't fit in the marker; more info still shows it
+            this._formatters
+              .formatEntityStateToParts(stateObj)
+              .filter((part) => part.type !== "unit")
+              .map((part) => part.value)
+              .join("")
+              .trim()
           : typeof entity !== "string" &&
               entity.label_mode === "attribute" &&
               entity.attribute !== undefined

@@ -65,6 +65,8 @@ Built on `LitElement`. A framed avatar for an entity on `ha-map`, also used insi
 
 `[open]`
 
+- `content.1` `[open]` A text label longer than the frame is cut off with an ellipsis instead of running out of the frame. A `state` label on `ha-map` shows the value without its unit; the more info dialog still shows the unit.
+
 **Accessibility** `[review]`
 
 - `accessibility.1` The component sets no role or name itself. The map engines make it a focusable button.
