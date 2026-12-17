@@ -5480,6 +5480,7 @@
                 "longitude": "Longitude",
                 "elevation": "Elevation above sea level",
                 "elevation_meters": "meters",
+                "elevation_feet": "feet",
                 "time_zone": "Time zone",
                 "language": "Language",
                 "country": "Country",
