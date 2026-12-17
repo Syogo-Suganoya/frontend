@@ -2051,6 +2051,7 @@ export class HaMap extends ReactiveElement {
       --ha-marker-color: transparent;
       --ha-marker-border-width: 1px;
       --ha-marker-font-size: var(--ha-font-size-s);
+      --ha-marker-long-font-size: var(--ha-font-size-xs);
       /* distinguish letter tiles from the bubble background */
       --ha-marker-background: var(--ha-color-fill-neutral-quiet-resting);
     }
