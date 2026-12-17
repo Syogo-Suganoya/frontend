@@ -358,6 +358,7 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
     this._subscribePersistentNotifications();
   }
 
+  // The connection resubscribes by itself after a reconnect
   private _subscribePersistentNotifications(): void {
     if (this._unsubPersistentNotifications) {
       this._unsubPersistentNotifications();
@@ -374,19 +375,6 @@ class HaSidebar extends SubscribeMixin(ScrollableFadeMixin(LitElement)) {
     super.updated(changedProps);
     if (changedProps.has("alwaysExpand")) {
       this.toggleAttribute("expanded", this.alwaysExpand);
-    }
-    if (!changedProps.has("hass")) {
-      return;
-    }
-
-    const oldHass = changedProps.get("hass") as HomeAssistant | undefined;
-
-    if (
-      this.hass &&
-      oldHass?.connected === false &&
-      this.hass.connected === true
-    ) {
-      this._subscribePersistentNotifications();
     }
   }
 
