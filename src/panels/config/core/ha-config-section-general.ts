@@ -36,6 +36,8 @@ import "../../../layouts/hass-subpage";
 import { haStyle } from "../../../resources/styles";
 import type { ValueChangedEvent } from "../../../types";
 
+const FEET_PER_METER = 3.28084;
+
 @customElement("ha-config-section-general")
 class HaConfigSectionGeneral extends LitElement {
   @property({ type: Boolean }) public narrow = false;
@@ -75,6 +77,7 @@ class HaConfigSectionGeneral extends LitElement {
 
   @state() private _name?: string;
 
+  // Always in meters, the unit Home Assistant stores it in
   @state() private _elevation?: number;
 
   @state() private _timeZone?: string;
@@ -221,14 +224,14 @@ class HaConfigSectionGeneral extends LitElement {
             name="elevation"
             type="number"
             .disabled=${disabled}
-            .value=${
-              this._elevation !== undefined ? String(this._elevation) : ""
-            }
-            @change=${this._handleChange}
+            .value=${this._displayElevation()}
+            @change=${this._handleElevationChange}
           >
             <span slot="end"
               >${this._localize(
-                "ui.panel.config.core.section.core.core_config.elevation_meters"
+                this._unitSystem === "us_customary"
+                  ? "ui.panel.config.core.section.core.core_config.elevation_feet"
+                  : "ui.panel.config.core.section.core.core_config.elevation_meters"
               )}</span
             >
           </ha-input>
@@ -377,6 +380,30 @@ class HaConfigSectionGeneral extends LitElement {
     this[`_${target.name}`] = target.value;
   }
 
+  // Shown in the unit system selected in the form, so it switches with it
+  private _displayElevation(): string {
+    if (this._elevation === undefined || isNaN(this._elevation)) {
+      return "";
+    }
+    return String(
+      this._unitSystem === "us_customary"
+        ? Math.round(this._elevation * FEET_PER_METER)
+        : Math.round(this._elevation)
+    );
+  }
+
+  private _handleElevationChange(ev: InputEvent) {
+    const target = ev.currentTarget as HaInput;
+    if (target.value === "") {
+      this._elevation = undefined;
+      return;
+    }
+    const value = Number(target.value);
+    // Kept unrounded, so a value in feet shows unchanged until it is saved
+    this._elevation =
+      this._unitSystem === "us_customary" ? value / FEET_PER_METER : value;
+  }
+
   private _unitSystemChanged(ev: ValueChangedEvent<string>) {
     this._unitSystem = ev.detail.value as "metric" | "us_customary";
   }
@@ -451,7 +478,7 @@ class HaConfigSectionGeneral extends LitElement {
     try {
       await saveCoreConfig(this._api.callWS, {
         time_zone: this._timeZone,
-        elevation: Number(this._elevation),
+        elevation: Math.round(this._elevation ?? 0),
         unit_system: this._unitSystem,
         update_units: this._updateUnits && unitSystemChanged,
         currency: this._currency,
