@@ -572,7 +572,8 @@ export class HassioNetwork extends LitElement {
           address: this._interface![version]?.address?.filter(
             (address: string) => address.trim()
           ),
-          gateway: this._interface![version]?.gateway,
+          // Supervisor rejects null, and removes the gateway when it's left out
+          gateway: this._interface![version]?.gateway || undefined,
         };
       }
     });
@@ -691,6 +692,12 @@ export class HassioNetwork extends LitElement {
     const id = source.id;
 
     const iface = this._interface?.[version];
+    if (id === "gateway" && iface) {
+      // Optional, so unlike the other fields it can be cleared
+      iface.gateway = value || null;
+      this._dirty = true;
+      return;
+    }
     if (!value || !iface) {
       source.reportValidity();
       return;
@@ -717,8 +724,6 @@ export class HassioNetwork extends LitElement {
       const index = (ev.target as any).index as number;
       iface.nameservers![index] = value;
       this.requestUpdate("_interface");
-    } else {
-      iface[id] = value;
     }
   }
 
