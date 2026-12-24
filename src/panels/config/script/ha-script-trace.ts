@@ -90,7 +90,7 @@ export class HaScriptTrace extends LitElement {
 
   @state()
   @consumeEntityState({ entityIdPath: ["_entityId"] })
-  private _stateObj?: HassEntityState;
+  private _stateObj?: HassEntityState | null;
 
   @consume({ context: statesContext, subscribe: true })
   private _states!: ContextType<typeof statesContext>;
@@ -331,6 +331,7 @@ export class HaScriptTrace extends LitElement {
                               <ha-split-panel
                                 class="split"
                                 .position=${this._splitPosition}
+                                .defaultPosition=${DEFAULT_SPLIT_POSITION}
                                 @wa-reposition=${this._splitRepositioned}
                               >
                                 ${this._renderPanes()}

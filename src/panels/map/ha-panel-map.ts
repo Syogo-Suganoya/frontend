@@ -1,18 +1,22 @@
 import { mdiPencil } from "@mdi/js";
-import type { ContextType } from "@lit/context";
 import type { HassEntityStates } from "home-assistant-js-websocket";
 import type { CSSResultGroup, PropertyValues } from "lit";
 import { css, html, LitElement } from "lit";
 import { customElement, property, state } from "lit/decorators";
 import { consume } from "../../common/decorators/consume";
-import { consumeLocalize } from "../../common/decorators/consume-context-entry";
+import {
+  consumeLocalize,
+  consumeStates,
+} from "../../common/decorators/consume-context-entry";
+import { computeStateDomain } from "../../common/entity/compute_state_domain";
 import { getEntityLocation } from "../../common/entity/get_entity_location";
 import { navigate } from "../../common/navigate";
+import { deepEqual } from "../../common/util/deep-equal";
 import type { LocalizeFunc } from "../../common/translations/localize";
 import "../../components/ha-icon-button";
 import "../../components/ha-top-app-bar-fixed";
 import "../../components/map/ha-map";
-import { configContext, statesContext } from "../../data/context";
+import { configContext } from "../../data/context";
 import { getPersonTrackers } from "../../data/person";
 import { haStyle } from "../../resources/styles";
 
@@ -22,9 +26,14 @@ class HaPanelMap extends LitElement {
 
   @state() @consumeLocalize() private _localize!: LocalizeFunc;
 
+  // Entities that can have a location, and the zones people are placed in
   @state()
-  @consume({ context: statesContext, subscribe: true })
-  private _states?: ContextType<typeof statesContext>;
+  @consumeStates({
+    filter: (_entityId, stateObj) =>
+      typeof stateObj.attributes.latitude === "number" ||
+      computeStateDomain(stateObj) === "person",
+  })
+  private _states: HassEntityStates = {};
 
   @state()
   @consume({
@@ -64,34 +73,21 @@ class HaPanelMap extends LitElement {
     if (!changedProps.has("_states")) {
       return;
     }
-    this._getStates(changedProps.get("_states") as HassEntityStates | null);
-  }
-
-  private _getStates(oldStates?: HassEntityStates | null) {
     const states = this._states;
-    if (!states) {
-      return;
-    }
-    let changed = false;
+    const personTrackers = getPersonTrackers(states);
     const locationEntities: string[] = [];
     Object.values(states).forEach((entity) => {
-      if (entity.state === "home") {
-        return;
-      }
-      if (!getEntityLocation(entity, states)) {
+      if (entity.state === "home" || !getEntityLocation(entity, states)) {
         return;
       }
       locationEntities.push(entity.entity_id);
-      if (oldStates?.[entity.entity_id] !== entity) {
-        changed = true;
-      }
     });
-
-    if (changed) {
-      const personTrackers = getPersonTrackers(states);
-      this._entities = locationEntities.filter(
-        (entity) => !personTrackers.has(entity)
-      );
+    const entities = locationEntities.filter(
+      (entity) => !personTrackers.has(entity)
+    );
+    // ha-map follows the states of its entities itself
+    if (!deepEqual(entities, this._entities)) {
+      this._entities = entities;
     }
   }
 

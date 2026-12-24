@@ -1,10 +1,14 @@
 import type {
-  HassEntityStates,
   HassEntityState,
   HassEntityStateAttributeBase,
   HassEntityStateBase,
 } from "home-assistant-js-websocket";
 import { computeStateDomain } from "../common/entity/compute_state_domain";
+import type { EntityStatesLookup } from "../common/entity/entity_state_lookup";
+import {
+  entityStateValues,
+  getEntityState,
+} from "../common/entity/entity_state_lookup";
 
 import type { HomeAssistant } from "../types";
 
@@ -94,28 +98,29 @@ const cachedUserPerson: Record<string, string> = {};
 
 export const getUserPerson = (
   userId: string | undefined,
-  states: HassEntityStates
+  states: EntityStatesLookup
 ): undefined | HassEntityState => {
   if (!userId) {
     return undefined;
   }
   const cachedPersonEntityId = cachedUserPerson[userId];
   if (cachedPersonEntityId) {
-    const stateObj = states[cachedPersonEntityId];
+    const stateObj = getEntityState(states, cachedPersonEntityId);
     if (stateObj && stateObj.attributes.user_id === userId) {
       return stateObj;
     }
   }
 
-  const result = Object.values(states).find(
-    (state) =>
+  for (const state of entityStateValues(states)) {
+    if (
       state.attributes.user_id === userId &&
       computeStateDomain(state) === "person"
-  );
-  if (result) {
-    cachedUserPerson[userId] = result.entity_id;
+    ) {
+      cachedUserPerson[userId] = state.entity_id;
+      return state;
+    }
   }
-  return result;
+  return undefined;
 };
 
 /**
@@ -123,11 +128,11 @@ export const getUserPerson = (
  * through that person. Covers every assigned tracker, not only the current
  * source, so the result doesn't change as the person moves between them.
  */
-export const getPersonTrackers = (states: HassEntityStates): Set<string> => {
+export const getPersonTrackers = (states: EntityStatesLookup): Set<string> => {
   const trackers = new Set<string>();
-  Object.values(states).forEach((stateObj) => {
+  for (const stateObj of entityStateValues(states)) {
     if (computeStateDomain(stateObj) !== "person") {
-      return;
+      continue;
     }
     const { source, device_trackers: deviceTrackers } = (
       stateObj as PersonEntity
@@ -138,6 +143,6 @@ export const getPersonTrackers = (states: HassEntityStates): Set<string> => {
     if (typeof source === "string") {
       trackers.add(source);
     }
-  });
+  }
   return trackers;
 };

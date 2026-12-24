@@ -38,6 +38,15 @@ describe("getPersonTrackers", () => {
     ]);
   });
 
+  it("reads the entity states hub's live map as well as a record", () => {
+    const record = states(
+      state("person.a", { device_trackers: ["device_tracker.a_gps"] })
+    );
+    expect([...getPersonTrackers(new Map(Object.entries(record)))]).toEqual([
+      "device_tracker.a_gps",
+    ]);
+  });
+
   it("falls back to the source when the trackers are not listed", () => {
     const trackers = getPersonTrackers(
       states(state("person.a", { source: "device_tracker.a_gps" }))

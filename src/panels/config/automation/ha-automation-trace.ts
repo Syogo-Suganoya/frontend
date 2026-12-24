@@ -90,7 +90,7 @@ export class HaAutomationTrace extends LitElement {
 
   @state()
   @consumeEntityState({ entityIdPath: ["_entityId"] })
-  private _stateObj?: HassEntityState;
+  private _stateObj?: HassEntityState | null;
 
   @consume({ context: statesContext, subscribe: true })
   private _states!: ContextType<typeof statesContext>;
@@ -360,6 +360,11 @@ export class HaAutomationTrace extends LitElement {
                                   this._isRTL
                                     ? 100 - this._splitPosition
                                     : this._splitPosition
+                                }
+                                .defaultPosition=${
+                                  this._isRTL
+                                    ? 100 - DEFAULT_SPLIT_POSITION
+                                    : DEFAULT_SPLIT_POSITION
                                 }
                                 @wa-reposition=${this._splitRepositioned}
                               >
