@@ -83,6 +83,8 @@ A `LitElement` that adds SortableJS drag and drop to its first child. It renders
 
 A `LitElement` that renders into the light DOM and loads SortableJS on demand. Its styles are a `<style>` element in the light DOM.
 
+A mouse drag uses native drag and drop, where the browser scrolls. SortableJS emulates a touch drag, so `src/resources/sortable.ts` extends its auto-scroll plugin to follow the finger and to find the closest scroller across shadow roots.
+
 ## 4. Usage
 
 `[open]`
