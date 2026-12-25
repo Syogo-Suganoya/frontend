@@ -45,6 +45,7 @@ import {
 } from "./device/device_automation";
 import type { EntityRegistryEntry } from "./entity/entity_registry";
 import type { FrontendLocaleData } from "./translation";
+import { TimeZone } from "./translation";
 import { getTriggerDomain, getTriggerObjectId, isTriggerList } from "./trigger";
 
 const triggerTranslationBaseKey =
@@ -108,9 +109,12 @@ const localizeTimeString = (
     const hours = Number(chunks[0]);
     const minutes = Number(chunks[1]);
     const seconds = chunks.length > 2 ? Number(chunks[2]) : 0;
-    // Create date in `timeZone` so formatTime converts correctly
-    // when the user's browser timezone differs from it. `timeZone` defaults
-    // to the HA server timezone, where automations evaluate times.
+    // A literal time is a wall clock time in `timeZone`, by default the server
+    // time zone, where automations evaluate times. Format it in that same time
+    // zone, whatever the user picked, so it matches the time in the editor
+    // fields and doesn't shift with the browser.
+    const displayLocale = { ...locale, time_zone: TimeZone.server };
+    const displayConfig = { ...config, time_zone: timeZone };
     const now = new Date();
     const dt = new TZDate(
       now.getFullYear(),
@@ -122,9 +126,9 @@ const localizeTimeString = (
       timeZone
     );
     if (chunks.length === 2 || seconds === 0) {
-      return formatTime(dt, locale, config);
+      return formatTime(dt, displayLocale, displayConfig);
     }
-    return formatTimeWithSeconds(dt, locale, config);
+    return formatTimeWithSeconds(dt, displayLocale, displayConfig);
   } catch {
     return time;
   }

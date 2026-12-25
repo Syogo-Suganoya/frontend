@@ -108,9 +108,9 @@ describe("time condition description across time zones", () => {
       { timeConditionTimeZone }
     );
 
-  it("shows automation times converted from the server time zone", () => {
+  it("shows automation times as entered, in the server time zone", () => {
     expect(describeWithTokyoServer("10:00:00", "12:00:00")).toBe(
-      "If the time is after 01:00 and before 03:00"
+      "If the time is after 10:00 and before 12:00"
     );
   });
 
