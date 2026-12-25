@@ -20,6 +20,7 @@ import {
   ContextSubscriptionController,
 } from "../../../common/decorators/consume";
 import { consumeStates } from "../../../common/decorators/consume-context-entry";
+import { getPersonTrackers } from "../../../data/person";
 import { resolveThemeColor } from "../../../common/color/compute-color";
 import { isComponentLoaded } from "../../../common/config/is_component_loaded";
 import { computeRTL } from "../../../common/util/compute_rtl";
@@ -248,21 +249,17 @@ class HuiMapCard extends LitElement implements LovelaceCard {
     if (!states) {
       return [];
     }
-    const personSources = new Set<string>();
+    const personTrackers = getPersonTrackers(states);
     const locationEntities: string[] = [];
     for (const entity of states.values()) {
-      if (!getEntityLocation(entity, states)) {
-        continue;
-      }
-      locationEntities.push(entity.entity_id);
-      if (computeStateDomain(entity) === "person" && entity.attributes.source) {
-        personSources.add(entity.attributes.source);
+      if (getEntityLocation(entity, states)) {
+        locationEntities.push(entity.entity_id);
       }
     }
 
     return locationEntities.filter(
       (entityId) =>
-        !this._entities?.[entityId]?.hidden && !personSources.has(entityId)
+        !this._entities?.[entityId]?.hidden && !personTrackers.has(entityId)
     );
   }
 
@@ -613,22 +610,14 @@ class HuiMapCard extends LitElement implements LovelaceCard {
       return entities;
     }
     const present = new Set(entities.map((entity) => entity.entity_id));
-    const personSources = new Set<string>();
-    for (const stateObj of states.values()) {
-      if (
-        computeStateDomain(stateObj) === "person" &&
-        stateObj.attributes.source
-      ) {
-        personSources.add(stateObj.attributes.source);
-      }
-    }
+    const personTrackers = getPersonTrackers(states);
     const extra: HaMapEntity[] = [];
     for (const stateObj of states.values()) {
       const entityId = stateObj.entity_id;
       const domain = computeStateDomain(stateObj);
       const eligible =
         domain === "person" ||
-        (domain === "device_tracker" && !personSources.has(entityId));
+        (domain === "device_tracker" && !personTrackers.has(entityId));
       if (
         eligible &&
         !present.has(entityId) &&

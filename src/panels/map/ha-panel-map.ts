@@ -17,6 +17,7 @@ import "../../components/ha-icon-button";
 import "../../components/ha-top-app-bar-fixed";
 import "../../components/map/ha-map";
 import { configContext } from "../../data/context";
+import { getPersonTrackers } from "../../data/person";
 import { haStyle } from "../../resources/styles";
 
 @customElement("ha-panel-map")
@@ -73,19 +74,16 @@ class HaPanelMap extends LitElement {
       return;
     }
     const states = this._states;
-    const personSources = new Set<string>();
+    const personTrackers = getPersonTrackers(states);
     const locationEntities: string[] = [];
     Object.values(states).forEach((entity) => {
       if (entity.state === "home" || !getEntityLocation(entity, states)) {
         return;
       }
       locationEntities.push(entity.entity_id);
-      if (computeStateDomain(entity) === "person" && entity.attributes.source) {
-        personSources.add(entity.attributes.source);
-      }
     });
     const entities = locationEntities.filter(
-      (entity) => !personSources.has(entity)
+      (entity) => !personTrackers.has(entity)
     );
     // ha-map follows the states of its entities itself
     if (!deepEqual(entities, this._entities)) {
