@@ -346,4 +346,59 @@ describe("generateEnergySolarGraphData", () => {
       (forecast.data as any[]).map((item) => Number(item[0]) - startMs)
     ).toEqual([7, 8, 9, 10, 15, 16].map((hour) => hour * HOUR + HOUR / 2));
   });
+
+  // ECharts stacks these lines by index, so a forecast without night hours
+  // would otherwise be added to the wrong hours of the other one.
+  it("gives stacked forecasts with different hours the same points", () => {
+    const HOUR = 60 * 60 * 1000;
+    const energyData = generateEnergyData(7, {
+      days: 1,
+      period: "hour",
+      prefs: solarPrefs({ sources: 2, forecast: true }),
+    });
+    const startMs = energyData.start.getTime();
+    const forecastFor = (hours: number[]) => ({
+      wh_hours: Object.fromEntries(
+        hours.map((hour) => [
+          new Date(startMs + hour * HOUR).toISOString(),
+          hour * 100,
+        ])
+      ),
+    });
+    const result = generateEnergySolarGraphData({
+      ...baseParams,
+      energyData,
+      forecasts: {
+        entry_0: forecastFor([10, 11]),
+        entry_1: forecastFor([8, 9, 10, 11, 12]),
+      },
+      computedStyles,
+      now,
+    });
+
+    const points = result.chartData
+      .filter((d) => String(d.id).startsWith("forecast-"))
+      .map((d) =>
+        (d.data as [number, number][]).map(([x, y]) => [
+          (x - startMs - HOUR / 2) / HOUR,
+          y,
+        ])
+      );
+    expect(points).toEqual([
+      [
+        [8, 0],
+        [9, 0],
+        [10, 1],
+        [11, 1.1],
+        [12, 0],
+      ],
+      [
+        [8, 0.8],
+        [9, 0.9],
+        [10, 1],
+        [11, 1.1],
+        [12, 1.2],
+      ],
+    ]);
+  });
 });

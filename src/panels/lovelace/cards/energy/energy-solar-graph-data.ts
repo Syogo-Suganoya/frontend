@@ -425,5 +425,17 @@ function processForecast(
     }
   });
 
+  // ECharts stacks lines on a time axis by index, not by time, so all
+  // forecasts need the same points. Some leave out the hours without sun.
+  const points = data.map(
+    (forecast) => new Map(forecast.data as [number, number][])
+  );
+  const times = [...new Set(points.flatMap((p) => [...p.keys()]))].sort(
+    (a, b) => a - b
+  );
+  data.forEach((forecast, idx) => {
+    forecast.data = times.map((time) => [time, points[idx].get(time) ?? 0]);
+  });
+
   return data;
 }
