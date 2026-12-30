@@ -78,12 +78,12 @@ import { LovelaceConfigError } from "../common/lovelace-config-error";
 
 const needsZoneStates = (
   entityId: string | undefined,
-  stateObj: HassEntityState | undefined
+  stateObj: HassEntityState | null | undefined
 ) => {
   const domain = entityId ? computeDomain(entityId) : undefined;
   return (
     (domain === "person" || domain === "device_tracker") &&
-    stateObj !== undefined &&
+    !!stateObj &&
     stateObj.state !== "home" &&
     stateObj.state !== "not_home"
   );
@@ -133,7 +133,19 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
     };
   }
 
-  @property({ attribute: false }) public hass?: HomeAssistant;
+  private _hass?: HomeAssistant;
+
+  @property({ attribute: false, noAccessor: true })
+  public get hass(): HomeAssistant | undefined {
+    return this._hass;
+  }
+
+  public set hass(hass: HomeAssistant | undefined) {
+    this._hass = hass;
+    this._cardFeatures?.forEach((features) => {
+      features.hass = hass!;
+    });
+  }
 
   @property({ attribute: false }) public layout?: string;
 
@@ -145,7 +157,7 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
 
   @state()
   @consumeEntityState({ entityIdPath: ["_config", "entity"] })
-  private _stateObj?: HassEntityState;
+  private _stateObj?: HassEntityState | null;
 
   @state()
   @consumeStates({
@@ -188,15 +200,6 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
   @queryAll("hui-card-features")
   private _cardFeatures?: NodeListOf<HuiCardFeatures>;
 
-  protected shouldUpdate(changedProps: PropertyValues<this>): boolean {
-    if (changedProps.has("hass")) {
-      this._cardFeatures?.forEach((features) => {
-        features.hass = this.hass!;
-      });
-    }
-    return changedProps.size > 1 || !changedProps.has("hass");
-  }
-
   protected willUpdate(changedProps: PropertyValues): void {
     super.willUpdate(changedProps);
     if (
@@ -207,7 +210,7 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
       return;
     }
     const oldStateObj = changedProps.get("_stateObj") as
-      HassEntityState | undefined;
+      HassEntityState | null | undefined;
     if (
       this._stateObj &&
       oldStateObj?.entity_id === this._stateObj.entity_id &&
@@ -483,7 +486,7 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
               ? html`
                   <hui-card-features
                     slot="features-inline"
-                    .hass=${this.hass}
+                    .hass=${this._hass}
                     .context=${this._featureContext}
                     .color=${this._config.color}
                     .features=${features.inline}
@@ -497,7 +500,7 @@ export class HuiTileCard extends LitElement implements LovelaceCard {
                   <hui-card-features
                     slot="features"
                     .columns=${features.columns}
-                    .hass=${this.hass}
+                    .hass=${this._hass}
                     .context=${this._featureContext}
                     .color=${this._config.color}
                     .features=${features.below}
