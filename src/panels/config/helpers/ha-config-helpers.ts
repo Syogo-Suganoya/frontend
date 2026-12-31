@@ -401,9 +401,10 @@ export class HaConfigHelpers extends LitElement {
       subscribeConfigEntries(
         this._connection,
         async (messages) => {
-          const newEntries = this._configEntries
-            ? { ...this._configEntries }
-            : {};
+          // Sent on (re)subscribe, so it replaces what we had: helpers
+          // removed while disconnected must not stay behind
+          const fullUpdate = messages.every((message) => message.type === null);
+          const newEntries = fullUpdate ? {} : { ...this._configEntries };
           messages.forEach((message) => {
             if (message.type === null || message.type === "added") {
               newEntries[message.entry.entry_id] = message.entry;
