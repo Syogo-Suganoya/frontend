@@ -1,4 +1,4 @@
-import type { Connection } from "home-assistant-js-websocket";
+import type { Connection, UnsubscribeFunc } from "home-assistant-js-websocket";
 import type { HomeAssistant } from "../types";
 
 export interface ThreadRouter {
@@ -57,17 +57,35 @@ class DiscoveryStream {
   }
 }
 
-export const subscribeDiscoverThreadRouters = (
+export const subscribeDiscoverThreadRouters = async (
   connection: Connection,
   callbackFunction: (routers: ThreadRouter[]) => void
-) => {
-  const stream = new DiscoveryStream();
-  return connection.subscribeMessage<ThreadRouterDiscoveryEvent>(
-    (message) => callbackFunction(stream.processEvent(message)),
-    {
-      type: "thread/discover_routers",
-    }
-  );
+): Promise<UnsubscribeFunc> => {
+  let stream = new DiscoveryStream();
+  // After a reconnect Core discovers the routers again, but doesn't tell which
+  // ones were removed meanwhile, so the ones known until then are dropped
+  const forgetRouters = () => {
+    stream = new DiscoveryStream();
+    callbackFunction([]);
+  };
+  connection.addEventListener("ready", forgetRouters);
+  const stopListening = () =>
+    connection.removeEventListener("ready", forgetRouters);
+  try {
+    const unsub = await connection.subscribeMessage<ThreadRouterDiscoveryEvent>(
+      (message) => callbackFunction(stream.processEvent(message)),
+      {
+        type: "thread/discover_routers",
+      }
+    );
+    return () => {
+      stopListening();
+      return unsub();
+    };
+  } catch (err) {
+    stopListening();
+    throw err;
+  }
 };
 
 export const listThreadDataSets = (
