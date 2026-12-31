@@ -1,13 +1,4 @@
-const parentInFlatTree = (element: Element): Element | null => {
-  if (element.assignedSlot) {
-    return element.assignedSlot;
-  }
-  if (element.parentElement) {
-    return element.parentElement;
-  }
-  const root = element.getRootNode();
-  return root instanceof ShadowRoot ? root.host : null;
-};
+import { parentInFlatTree } from "../../../common/dom/parent-in-flat-tree";
 
 const scrollContainer = (element: Element): Element | null => {
   for (
